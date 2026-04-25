@@ -1,0 +1,81 @@
+# ==============================
+# AI Fake Review Detection Bot (Colab Version)
+# ==============================
+
+# Install required libraries
+!pip install nltk scikit-learn
+
+import nltk
+import string
+from nltk.corpus import stopwords
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+
+# Download stopwords
+nltk.download('stopwords')
+
+# -----------------------------
+# Sample Dataset
+# -----------------------------
+reviews = [
+    "This product is amazing and works perfectly",
+    "Worst product ever do not buy",
+    "Excellent quality very happy",
+    "Fake product waste of money",
+    "Highly recommended great value",
+    "This is a scam product do not trust",
+    "Very good product satisfied",
+    "Terrible item broke in one day",
+]
+
+labels = [1, 0, 1, 0, 1, 0, 1, 0]  # 1 = Real, 0 = Fake
+
+# -----------------------------
+# Preprocessing Function
+# -----------------------------
+def preprocess(text):
+    text = text.lower()
+    text = ''.join([c for c in text if c not in string.punctuation])
+    words = text.split()
+    words = [w for w in words if w not in stopwords.words('english')]
+    return " ".join(words)
+
+clean_reviews = [preprocess(r) for r in reviews]
+
+# -----------------------------
+# Feature Extraction
+# -----------------------------
+vectorizer = TfidfVectorizer()
+X = vectorizer.fit_transform(clean_reviews)
+
+# -----------------------------
+# Model Training
+# -----------------------------
+model = LogisticRegression()
+model.fit(X, labels)
+
+# -----------------------------
+# Prediction Function
+# -----------------------------
+def detect_review(review):
+    processed = preprocess(review)
+    vector = vectorizer.transform([processed])
+    prediction = model.predict(vector)[0]
+    probability = model.predict_proba(vector)[0].max()
+
+    if prediction == 1:
+        return f"✅ Real Review (Confidence: {probability:.2f})"
+    else:
+        return f"❌ Fake Review (Confidence: {probability:.2f})"
+
+# -----------------------------
+# Single Input Prediction
+# -----------------------------
+print("🤖 AI Fake Review Detection Bot\n")
+
+user_input = input("Enter review: ")
+
+result = detect_review(user_input)
+
+print("\nResult:")
+print(result)
